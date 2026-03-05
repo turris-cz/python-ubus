@@ -10,9 +10,8 @@ UBUSD_TEST_SOCKET_PATH = "/tmp/ubus-test-socket"
 
 
 class Guard(object):
-
     def __init__(self):
-        self.counter = Value('i', 0)
+        self.counter = Value("i", 0)
 
     def __enter__(self):
         return self
@@ -40,7 +39,6 @@ def ubusd_test():
 
 @pytest.fixture(scope="function")
 def event_sender():
-
     with Guard() as guard:
 
         def process_function():
@@ -51,9 +49,11 @@ def event_sender():
             def exit(signum, frame):
                 global event_sender_proceed
                 event_sender_proceed = False
+
             signal.signal(signal.SIGTERM, exit)
 
             import ubus
+
             ubus.connect(UBUSD_TEST_SOCKET_PATH)
 
             while event_sender_proceed:
@@ -65,7 +65,7 @@ def event_sender():
         p = Process(target=process_function, name="event_sender")
         p.start()
         guard.wait()
-        setattr(p, 'counter', guard.counter)
+        setattr(p, "counter", guard.counter)
 
         yield p
 
@@ -78,31 +78,35 @@ def registered_objects():
     with Guard() as guard:
 
         def process_function():
-
             def handler1(*arg):
                 pass
 
             import ubus
+
             ubus.connect(UBUSD_TEST_SOCKET_PATH)
             ubus.add(
                 "registered_object1",
                 {
                     "method1": {"method": handler1, "signature": {}},
-                    "method2": {"method": handler1, "signature": {
-                        "first": ubus.BLOBMSG_TYPE_STRING,
-                        "second": ubus.BLOBMSG_TYPE_BOOL,
-                        "third": ubus.BLOBMSG_TYPE_INT32,
-                    }},
+                    "method2": {
+                        "method": handler1,
+                        "signature": {
+                            "first": ubus.BLOBMSG_TYPE_STRING,
+                            "second": ubus.BLOBMSG_TYPE_BOOL,
+                            "third": ubus.BLOBMSG_TYPE_INT32,
+                        },
+                    },
                 },
             )
             ubus.add(
-                "registered_object2", {},
+                "registered_object2",
+                {},
             )
             ubus.add(
                 "registered_object3",
                 {
                     "method1": {"method": handler1, "signature": {}},
-                }
+                },
             )
             guard.touch()
             ubus.loop()
@@ -122,7 +126,6 @@ def responsive_object():
     with Guard() as guard:
 
         def process_function():
-
             def handler1(handler, data):
                 data["passed"] = True
                 handler.reply(data)
@@ -139,20 +142,27 @@ def responsive_object():
                 raise Exception("Handler Fails")
 
             import ubus
+
             ubus.connect(UBUSD_TEST_SOCKET_PATH)
             ubus.add(
                 "responsive_object",
                 {
-                    "respond": {"method": handler1, "signature": {
-                        "first": ubus.BLOBMSG_TYPE_STRING,
-                        "second": ubus.BLOBMSG_TYPE_BOOL,
-                        "third": ubus.BLOBMSG_TYPE_INT32,
-                    }},
+                    "respond": {
+                        "method": handler1,
+                        "signature": {
+                            "first": ubus.BLOBMSG_TYPE_STRING,
+                            "second": ubus.BLOBMSG_TYPE_BOOL,
+                            "third": ubus.BLOBMSG_TYPE_INT32,
+                        },
+                    },
                     "fail": {"method": handler_fail, "signature": {}},
                     "multi_respond": {"method": handler2, "signature": {}},
-                    "number": {"method": handler1, "signature": {
-                        "number": ubus.BLOBMSG_TYPE_INT32,
-                    }},
+                    "number": {
+                        "method": handler1,
+                        "signature": {
+                            "number": ubus.BLOBMSG_TYPE_INT32,
+                        },
+                    },
                 },
             )
             guard.touch()
@@ -173,7 +183,6 @@ def call_for_object():
     with Guard() as guard:
 
         def process_function():
-
             # connect to signal to properly terminate process
             global call_for_object_proceed
             call_for_object_proceed = True
@@ -181,14 +190,16 @@ def call_for_object():
             def exit(signum, frame):
                 global call_for_object_proceed
                 call_for_object_proceed = False
+
             signal.signal(signal.SIGTERM, exit)
 
             import ubus
+
             ubus.connect(UBUSD_TEST_SOCKET_PATH)
             args = [
-                ('callee_object', 'method1', {'first': 1}),
-                ('callee_object', 'method2', {'second': 2}),
-                ('callee_object', 'method3', {}),
+                ("callee_object", "method1", {"first": 1}),
+                ("callee_object", "method2", {"second": 2}),
+                ("callee_object", "method3", {}),
             ]
             while call_for_object_proceed:
                 for arg in args:
@@ -214,7 +225,6 @@ def calls_extensive():
     with Guard() as guard:
 
         def process_function():
-
             # connect to signal to properly terminate process
             global calls_extensive_proceed
             calls_extensive_proceed = True
@@ -222,14 +232,16 @@ def calls_extensive():
             def exit(signum, frame):
                 global calls_extensive_proceed
                 calls_extensive_proceed = False
+
             signal.signal(signal.SIGTERM, exit)
 
             import ubus
+
             ubus.connect(UBUSD_TEST_SOCKET_PATH)
             while calls_extensive_proceed:
                 for i in range(20):
                     try:
-                        ubus.call('extensive_object_%d' % i, 'method', {})
+                        ubus.call("extensive_object_%d" % i, "method", {})
                         time.sleep(0.1)
                     except RuntimeError as e:
                         pass
@@ -238,7 +250,7 @@ def calls_extensive():
         p = Process(target=process_function)
         p.start()
         guard.wait()
-        setattr(p, 'counter', guard.counter)
+        setattr(p, "counter", guard.counter)
 
         yield p
 
@@ -250,6 +262,7 @@ def calls_extensive():
 def disconnect_after():
     yield None
     import ubus
+
     try:
         ubus.disconnect()
     except:

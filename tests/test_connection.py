@@ -20,7 +20,6 @@ stored_reference_counts = None
 
 
 class CheckRefCount(object):
-
     def __init__(self, *objects):
         self.objects = objects
 
@@ -28,7 +27,6 @@ class CheckRefCount(object):
         self.stored_reference_counts = [sys.getrefcount(e) for e in self.objects]
 
     def __exit__(self, exc_type, *args):
-
         if exc_type:
             # don't count references when an exception occured
             return
@@ -36,8 +34,12 @@ class CheckRefCount(object):
         objects = self.objects
         current = [sys.getrefcount(e) for e in objects]
         stored = self.stored_reference_counts
-        for (obj, old, new) in zip(objects, stored, current):
-            assert old == new, "Reference count for '%s' mismatch (%d!=%d)" % (obj, old, new)
+        for obj, old, new in zip(objects, stored, current):
+            assert old == new, "Reference count for '%s' mismatch (%d!=%d)" % (
+                obj,
+                old,
+                new,
+            )
 
 
 def test_socket_missing(ubusd_test):
@@ -52,7 +54,6 @@ def test_connect_and_disconnect(ubusd_test, disconnect_after):
     path = UBUSD_TEST_SOCKET_PATH
 
     with CheckRefCount(path):
-
         assert ubus.get_connected() is False
         assert ubus.get_socket_path() is None
 
@@ -82,7 +83,6 @@ def test_send_failed(ubusd_test, disconnect_after):
     path = UBUSD_TEST_SOCKET_PATH
 
     with CheckRefCount(path):
-
         with pytest.raises(RuntimeError):
             ubus.send("disconnected", {})
 
@@ -113,7 +113,6 @@ def test_send_succeeded(ubusd_test, disconnect_after):
     test_dict = dict(a=5, b="True", c=False)
 
     with CheckRefCount(path, test_dict):
-
         ubus.connect(socket_path=path)
 
         assert ubus.send("normal", test_dict)
@@ -129,13 +128,12 @@ def test_loop(ubusd_test, disconnect_after):
     time1 = 200
     time2 = 1
     time3 = 50
-    time4 = 2 ** 65
+    time4 = 2**65
     time5 = None
     time6 = "5"
     time7 = 0
 
     with CheckRefCount(path, time1, time2, time3, time4, time6, time7):
-
         with pytest.raises(RuntimeError):
             ubus.loop(time1)
 
@@ -168,7 +166,6 @@ def test_listen_failed(ubusd_test, disconnect_after):
     obj5 = ("b", lambda x, y: (x, y))
 
     with CheckRefCount(path, obj1, obj2, obj3, obj4, obj5):
-
         with pytest.raises(RuntimeError):
             ubus.listen(obj1, obj1)
 
@@ -207,7 +204,6 @@ def test_listen(ubusd_test, event_sender, disconnect_after):
     event_name = "event_sender"
 
     with CheckRefCount(path, time, event_name, test1):
-
         ubus.connect(socket_path=path)
         ubus.listen((event_name, test1), (event_name, set_result))
         ubus.listen((event_name, test1))
@@ -234,7 +230,7 @@ def test_add_object_failed(ubusd_test, registered_objects, disconnect_after):
 
     type_errors = [
         [],
-        ("name", ),
+        ("name",),
         ("name", {}, False),
         ("name", {"test": []}),
         ("name", {"test": 5}),
@@ -249,7 +245,6 @@ def test_add_object_failed(ubusd_test, registered_objects, disconnect_after):
     ]
 
     with CheckRefCount(path, fake, *(type_errors + runtime_errors)):
-
         with pytest.raises(RuntimeError):
             ubus.add(*type_errors[0])
 
@@ -275,13 +270,15 @@ def test_add_object(ubusd_test, disconnect_after):
 
     arguments1 = ("new_object1", {})
     arguments2 = ("new_object2", {"test": {"method": fake, "signature": {}}})
-    arguments3 = ("new_object3", {
-        "test1": {"method": fake, "signature": dict(arg1=3)},
-        "test2": {"method": fake, "signature": dict(arg2=2)},
-    })
+    arguments3 = (
+        "new_object3",
+        {
+            "test1": {"method": fake, "signature": dict(arg1=3)},
+            "test2": {"method": fake, "signature": dict(arg2=2)},
+        },
+    )
 
     with CheckRefCount(path, fake, *(arguments1 + arguments2 + arguments3)):
-
         ubus.connect(socket_path=path)
 
         assert ubus.add(*arguments1) is None
@@ -299,14 +296,13 @@ def test_list_objects_failed(ubusd_test, registered_objects, disconnect_after):
 
     type_errors = [
         ("more", "than", "one"),
-        ({}, ),
-        (True, ),
-        (3, ),
-        (None, ),
+        ({},),
+        (True,),
+        (3,),
+        (None,),
     ]
 
     with CheckRefCount(path, *(type_errors)):
-
         with pytest.raises(RuntimeError):
             ubus.objects()
 
@@ -329,48 +325,49 @@ def test_list_objects(ubusd_test, registered_objects, disconnect_after):
     new_object = ("new_object", {"new_method": {"method": fake, "signature": {}}})
 
     expected1 = {
-        u"registered_object1": {
-            u"method1": {},
-            u"method2": {
-                u"first": ubus.BLOBMSG_TYPE_STRING,
-                u"second": ubus.BLOBMSG_TYPE_BOOL,
-                u"third": ubus.BLOBMSG_TYPE_INT32,
+        "registered_object1": {
+            "method1": {},
+            "method2": {
+                "first": ubus.BLOBMSG_TYPE_STRING,
+                "second": ubus.BLOBMSG_TYPE_BOOL,
+                "third": ubus.BLOBMSG_TYPE_INT32,
             },
         },
-        u"registered_object2": {},
-        u"registered_object3": {
-            u"method1": {},
+        "registered_object2": {},
+        "registered_object3": {
+            "method1": {},
         },
     }
 
     expected2 = {
-        u"registered_object2": {},
+        "registered_object2": {},
     }
 
     expected3 = {
-        u"registered_object1": {
-            u"method1": {},
-            u"method2": {
-                u"first": ubus.BLOBMSG_TYPE_STRING,
-                u"second": ubus.BLOBMSG_TYPE_BOOL,
-                u"third": ubus.BLOBMSG_TYPE_INT32,
+        "registered_object1": {
+            "method1": {},
+            "method2": {
+                "first": ubus.BLOBMSG_TYPE_STRING,
+                "second": ubus.BLOBMSG_TYPE_BOOL,
+                "third": ubus.BLOBMSG_TYPE_INT32,
             },
         },
-        u"registered_object2": {},
-        u"registered_object3": {
-            u"method1": {},
+        "registered_object2": {},
+        "registered_object3": {
+            "method1": {},
         },
-        u"new_object": {
-            u"new_method": {},
+        "new_object": {
+            "new_method": {},
         },
     }
 
     expected4 = {
-        u"new_object": {"new_method": {}},
+        "new_object": {"new_method": {}},
     }
 
-    with CheckRefCount(path, fake, expected1, expected2, expected3, expected4, *new_object):
-
+    with CheckRefCount(
+        path, fake, expected1, expected2, expected3, expected4, *new_object
+    ):
         ubus.connect(socket_path=path)
 
         # All objects
@@ -413,7 +410,6 @@ def test_reply_out_of_handler():
     data = {"this": "should fail"}
 
     with CheckRefCount(data):
-
         # should be called only within call
         handler = ubus.__ResponseHandler()
         with pytest.raises(RuntimeError):
@@ -425,44 +421,49 @@ def test_reply_out_of_handler():
 def test_reply_failed(ubusd_test, call_for_object, disconnect_after):
     path = UBUSD_TEST_SOCKET_PATH
 
-    results = {e: {'data': None, 'exits': False} for e in range(1, 4)}
+    results = {e: {"data": None, "exits": False} for e in range(1, 4)}
 
     def handler_fail1(handler, data):
-        results[1]['data'] = data
+        results[1]["data"] = data
         handler.reply()
-        results[1]['exits'] = True
+        results[1]["exits"] = True
 
     def handler_fail2(handler, data):
-        results[2]['data'] = data
+        results[2]["data"] = data
         handler.reply(6)
-        results[2]['exits'] = True
+        results[2]["exits"] = True
 
     def handler_fail3(handler, data):
-        results[3]['data'] = data
-        handler.reply({'data': 6}, {'fail': 'here'})
-        results[3]['exits'] = True
+        results[3]["data"] = data
+        handler.reply({"data": 6}, {"fail": "here"})
+        results[3]["exits"] = True
 
     with CheckRefCount(path, results, handler_fail1, handler_fail2, handler_fail3):
-
         ubus.connect(path)
         ubus.add(
             "callee_object",
             {
-                "method1": {"method": handler_fail1, "signature": {
-                    "first": ubus.BLOBMSG_TYPE_INT32,
-                }},
-                "method2": {"method": handler_fail2, "signature": {
-                    "second": ubus.BLOBMSG_TYPE_INT32,
-                }},
+                "method1": {
+                    "method": handler_fail1,
+                    "signature": {
+                        "first": ubus.BLOBMSG_TYPE_INT32,
+                    },
+                },
+                "method2": {
+                    "method": handler_fail2,
+                    "signature": {
+                        "second": ubus.BLOBMSG_TYPE_INT32,
+                    },
+                },
                 "method3": {"method": handler_fail3, "signature": {}},
             },
         )
         ubus.loop(500)
 
         assert results == {
-            1: {'data': {'first': 1}, 'exits': False},
-            2: {'data': {'second': 2}, 'exits': False},
-            3: {'data': {}, 'exits': False},
+            1: {"data": {"first": 1}, "exits": False},
+            2: {"data": {"second": 2}, "exits": False},
+            3: {"data": {}, "exits": False},
         }
 
         ubus.disconnect()
@@ -471,44 +472,49 @@ def test_reply_failed(ubusd_test, call_for_object, disconnect_after):
 def test_reply(ubusd_test, call_for_object, disconnect_after):
     path = UBUSD_TEST_SOCKET_PATH
 
-    results = {e: {'data': None, 'exits': False} for e in range(1, 4)}
+    results = {e: {"data": None, "exits": False} for e in range(1, 4)}
 
     def handler1(handler, data):
-        results[1]['data'] = data
+        results[1]["data"] = data
         handler.reply(data)
-        results[1]['exits'] = True
+        results[1]["exits"] = True
 
     def handler2(handler, data):
-        results[2]['data'] = data
+        results[2]["data"] = data
         handler.reply(data)
-        results[2]['exits'] = True
+        results[2]["exits"] = True
 
     def handler3(handler, data):
-        results[3]['data'] = data
+        results[3]["data"] = data
         handler.reply(data)
-        results[3]['exits'] = True
+        results[3]["exits"] = True
 
     with CheckRefCount(path, results, handler1, handler2, handler3):
-
         ubus.connect(path)
         ubus.add(
             "callee_object",
             {
-                "method1": {"method": handler1, "signature": {
-                    "first": ubus.BLOBMSG_TYPE_INT32,
-                }},
-                "method2": {"method": handler2, "signature": {
-                    "second": ubus.BLOBMSG_TYPE_INT32,
-                }},
+                "method1": {
+                    "method": handler1,
+                    "signature": {
+                        "first": ubus.BLOBMSG_TYPE_INT32,
+                    },
+                },
+                "method2": {
+                    "method": handler2,
+                    "signature": {
+                        "second": ubus.BLOBMSG_TYPE_INT32,
+                    },
+                },
                 "method3": {"method": handler3, "signature": {}},
             },
         )
         ubus.loop(500)
 
         assert results == {
-            1: {'data': {'first': 1}, 'exits': True},
-            2: {'data': {'second': 2}, 'exits': True},
-            3: {'data': {}, 'exits': True},
+            1: {"data": {"first": 1}, "exits": True},
+            2: {"data": {"second": 2}, "exits": True},
+            3: {"data": {}, "exits": True},
         }
 
         ubus.disconnect()
@@ -519,24 +525,61 @@ def test_call_failed(ubusd_test, responsive_object, disconnect_after):
 
     args1 = (
         [],
-        ("responsive_object", ),
-        ("responsive_object", "respond", ),
-        ("responsive_object", "respond", 4, ),
-        ("responsive_object", "respond", {"first": "test", "second": True, "third": 56}, "x"),
-        ("responsive_object", "respond", {"first": "test", "second": True, "third": 56}, -1),
+        ("responsive_object",),
+        (
+            "responsive_object",
+            "respond",
+        ),
+        (
+            "responsive_object",
+            "respond",
+            4,
+        ),
+        (
+            "responsive_object",
+            "respond",
+            {"first": "test", "second": True, "third": 56},
+            "x",
+        ),
+        (
+            "responsive_object",
+            "respond",
+            {"first": "test", "second": True, "third": 56},
+            -1,
+        ),
     )
     args2 = (
-        ("responsive_object", "respond", {"first": 6, "second": True, "third": 56}, ),
-        ("responsive_object", "respond", {"first": "test", "third": 56}, ),
-        ("responsive_object", "respond", {"first": "test", "second": True, "third": 56, "x": 1}),
-        ("responsive_object", "fail", {"first": "test", "second": True, "third": 56, "x": 1}),
+        (
+            "responsive_object",
+            "respond",
+            {"first": 6, "second": True, "third": 56},
+        ),
+        (
+            "responsive_object",
+            "respond",
+            {"first": "test", "third": 56},
+        ),
+        (
+            "responsive_object",
+            "respond",
+            {"first": "test", "second": True, "third": 56, "x": 1},
+        ),
+        (
+            "responsive_object",
+            "fail",
+            {"first": "test", "second": True, "third": 56, "x": 1},
+        ),
         ("responsive_object", "fail", {}),
     )
     args3 = (
-        ("responsive_object", "respond", {"first": "test", "second": True, "third": 56}, 2 ** 64),
+        (
+            "responsive_object",
+            "respond",
+            {"first": "test", "second": True, "third": 56},
+            2**64,
+        ),
     )
     with CheckRefCount(path, *(args1 + args2 + args3)):
-
         with pytest.raises(RuntimeError):
             ubus.objects(*args1[0])
 
@@ -566,7 +609,6 @@ def test_call(ubusd_test, responsive_object, disconnect_after):
     data = {"first": "1", "second": False, "third": 22}
 
     with CheckRefCount(path, ubus_object, method1, method2):
-
         ubus.connect(socket_path=path)
         res = ubus.call(ubus_object, method1, data)
         assert len(res) == 1
@@ -588,22 +630,23 @@ def test_call(ubusd_test, responsive_object, disconnect_after):
 
 def test_call_max_min_number(ubusd_test, responsive_object, disconnect_after):
     path = UBUSD_TEST_SOCKET_PATH
-    data1 = {"number": 2 ** 32}
-    data2 = {"number": -(2 ** 32)}
+    data1 = {"number": 2**32}
+    data2 = {"number": -(2**32)}
 
     with CheckRefCount(path, data1, data2):
-
         ubus.connect(socket_path=path)
         res = ubus.call("responsive_object", "number", data1)
-        assert res[0] == {"number": 2 ** 31 - 1, "passed": True}
+        assert res[0] == {"number": 2**31 - 1, "passed": True}
         res = ubus.call("responsive_object", "number", data2)
-        assert res[0] == {"number": -(2 ** 31), "passed": True}
+        assert res[0] == {"number": -(2**31), "passed": True}
 
         del res
         ubus.disconnect()
 
 
-def test_multi_objects_listeners(ubusd_test, event_sender, calls_extensive, disconnect_after):
+def test_multi_objects_listeners(
+    ubusd_test, event_sender, calls_extensive, disconnect_after
+):
     counts = 20
     listen_test = {"pass%d" % e: False for e in range(counts)}
     object_test = {"pass%d" % e: False for e in range(counts)}
@@ -615,15 +658,16 @@ def test_multi_objects_listeners(ubusd_test, event_sender, calls_extensive, disc
     def passed_listen_gen(index):
         def passed(*args):
             listen_test["pass%d" % index] = True
+
         return passed
 
     def passed_object_gen(index):
         def passed(*args):
             object_test["pass%d" % index] = True
+
         return passed
 
     with CheckRefCount(path, time):
-
         for _ in range(5):
             ubus.connect(socket_path=path)
 
@@ -631,7 +675,7 @@ def test_multi_objects_listeners(ubusd_test, event_sender, calls_extensive, disc
                 ubus.listen((event_name, passed_listen_gen(i)))
                 ubus.add(
                     "extensive_object_%d" % i,
-                    {"method": {"method": passed_object_gen(i), "signature": {}}}
+                    {"method": {"method": passed_object_gen(i), "signature": {}}},
                 )
 
             stored_counter = calls_extensive.counter.value
@@ -650,15 +694,20 @@ def test_multi_objects_listeners(ubusd_test, event_sender, calls_extensive, disc
 
 def test_unicode(ubusd_test, responsive_object, disconnect_after):
     path = UBUSD_TEST_SOCKET_PATH
-    data = {"first": u"Příliš žluťoučký kůň úpěl ďábelské ódy.", "second": True, "third": 20}
+    data = {
+        "first": "Příliš žluťoučký kůň úpěl ďábelské ódy.",
+        "second": True,
+        "third": 20,
+    }
 
     with CheckRefCount(path, data):
-
         ubus.connect(socket_path=path)
         res = ubus.call("responsive_object", "respond", data)
         assert res[0] == {
-            "first": u"Příliš žluťoučký kůň úpěl ďábelské ódy.",
-            "second": True, "third": 20, "passed": True
+            "first": "Příliš žluťoučký kůň úpěl ďábelské ódy.",
+            "second": True,
+            "third": 20,
+            "passed": True,
         }
 
         del res

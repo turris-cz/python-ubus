@@ -17,32 +17,32 @@
 from setuptools import setup, Extension
 
 extension = Extension(
-    'ubus',
-    ['./ubus_python.c'],
-    libraries=['ubus', 'blobmsg_json', 'ubox'],
+    "ubus",
+    ["./ubus_python.c"],
+    libraries=["ubus", "blobmsg_json", "ubox"],
 )
 
 setup(
-    name='ubus',
-    version='0.1.2',
+    name="ubus",
+    version="0.1.2",
     author="Stepan Henek",
     url="https://gitlab.nic.cz/turris/python-ubus",
     description="Python bindings for libubus",
     long_description=open("README.rst").read(),
     ext_modules=[extension],
-    provides=['ubus'],
+    provides=["ubus"],
     license="LGPL 2.1",
-    setup_requires=['pytest-runner'],
-    tests_require=['pytest'],
+    setup_requires=["pytest-runner"],
+    tests_require=["pytest"],
     zip_safe=False,
     classifiers=[
-        'Programming Language :: Python :: 2.7',
-        'Programming Language :: Python :: 3',
-        'Development Status :: 5 - Production/Stable',
-        'Intended Audience :: Developers',
-        'License :: OSI Approved :: GNU Lesser General Public License v2 or later (LGPLv2+)',
-        'Operating System :: POSIX :: Linux',
-        'Topic :: Software Development :: Libraries',
-        'Topic :: System :: Systems Administration',
-    ]
+        "Programming Language :: Python :: 2.7",
+        "Programming Language :: Python :: 3",
+        "Development Status :: 5 - Production/Stable",
+        "Intended Audience :: Developers",
+        "License :: OSI Approved :: GNU Lesser General Public License v2 or later (LGPLv2+)",
+        "Operating System :: POSIX :: Linux",
+        "Topic :: Software Development :: Libraries",
+        "Topic :: System :: Systems Administration",
+    ],
 )

@@ -1078,7 +1078,8 @@ static PyObject *ubus_python_add(PyObject *module, PyObject *args, PyObject *kwa
 	if (PyList_Append(python_alloc_list, methods)) {
 		ubus_remove_object(ctx, &object->object);
 		free_ubus_object(object);
-		PyEval_CallMethod(python_alloc_list, "pop", "");
+		PyObject *_pop_result = PyObject_CallMethod(python_alloc_list, "pop", NULL);
+		Py_XDECREF(_pop_result);
 		return NULL;
 	}
 

@@ -1252,7 +1252,9 @@ static void ubus_python_call_handler(struct ubus_request *req, int type, struct 
 
 	// clear the result
 	Py_DECREF(*results);
-	results = NULL;
+	// must clear *results (the caller's pointer / req->priv),
+	// not just the local `results` variable
+	*results = NULL;
 }
 
 PyDoc_STRVAR(

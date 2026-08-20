@@ -1146,9 +1146,15 @@ static void ubus_python_objects_handler(struct ubus_context *c, struct ubus_obje
 	// Add it to dict object
 	PyObject *path = PyUnicode_FromString(o->path);
 	if (!path) {
+		// json_signatures is a new reference from perform_json_function()
+		Py_DECREF(json_signatures);
 		goto object_handler_cleanup;
 	}
 	PyDict_SetItem(objects, path, json_signatures);  // we don't care about retval here
+	// PyDict_SetItem() does not steal references according to the Python C API documentation - it INCREFs both
+	// path and json_signatures itself, so we must release our own
+	// reference to avoid leaking one dict object per matched ubus object.
+	Py_DECREF(json_signatures);
 	Py_DECREF(path);
 
 object_handler_cleanup:
